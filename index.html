@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NetLab — Network & Security Education | By Sanjith S</title>
+
+<!-- Firebase SDK (v9 compat) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<style>
+/* ============================================================
+   CSS RESET & ROOT VARIABLES
+   ============================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #060a10;
+  --bg2: #0b1220;
+  --bg3: #111c2e;
+  --panel: #0e1825;
+  --border: #1a3050;
+  --neon: #00ffe7;
+  --neon2: #00b8ff;
+  --neon3: #7f5af0;
+  --neon4: #f72585;
+  --neon5: #ffbe0b;
+  --green: #39ff14;
+  --text: #cdd9e5;
+  --text2: #7a9bbf;
+  --text3: #3d6080;
+  --font-mono: 'Courier New', 'Lucida Console', monospace;
+  --font-head: Georgia, 'Times New Roman', serif;
+  --glow: 0 0 18px rgba(0,255,231,0.4);
+  --glow2: 0 0 18px rgba(0,184,255,0.4);
+  --glow3: 0 0 18px rgba(127,90,240,0.4);
+  --radius: 8px;
+  --radius-lg: 16px;
+  --transition: 0.25s cubic-bezier(.4,0,.2,1);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* ============================================================
+   SCANLINE OVERLAY
+   ============================================================ */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.07) 2px,
+    rgba(0,0,0,0.07) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--neon3); border-radius: 3px; }
+
+/* ============================================================
+   HEADER / NAV
+   ============================================================ */
+#header {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  background: rgba(6,10,16,0.92);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  height: 60px;
+}
+
+.logo {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-family: var(--font-head);
+  letter-spacing: 0.05em;
+}
+.logo span:first-child { color: var(--neon); text-shadow: var(--glow); }
+.logo span:last-child { color: var(--text2); font-size: 0.8rem; margin-left: 6px; }
+
+nav { display: flex; gap: 4px; align-items: center; }
+nav a {
+  color: var(--text2);
+  text-decoration: none;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  transition: var(--transition);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+nav a:hover { color: var(--neon); background: rgba(0,255,231,0.07); }
+
+#auth-btn {
+  background: transparent;
+  border: 1px solid var(--neon3);
+  color: var(--neon3);
+  padding: 6px 16px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  margin-left: 12px;
+  letter-spacing: 0.06em;
+}
+#auth-btn:hover { background: var(--neon3); color: #fff; box-shadow: var(--glow3); }
+
+.hamburger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+  padding: 4px;
+}
+.hamburger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: var(--neon);
+  border-radius: 2px;
+  transition: var(--transition);
+}
+
+/* ============================================================
+   MOBILE NAV DRAWER
+   ============================================================ */
+#nav-drawer {
+  display: none;
+  position: fixed;
+  top: 60px; left: 0; right: 0;
+  background: rgba(6,10,16,0.97);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 2rem;
+  z-index: 999;
+  flex-direction: column;
+  gap: 6px;
+}
+#nav-drawer.open { display: flex; }
+#nav-drawer a {
+  color: var(--text);
+  text-decoration: none;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+/* ============================================================
+   SECTION BASE
+   ============================================================ */
+section {
+  min-height: 100vh;
+  padding: 100px 2rem 60px;
+  position: relative;
+}
+
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--neon);
+  margin-bottom: 8px;
+}
+.section-title {
+  font-family: var(--font-head);
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  color: #fff;
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}
+.section-sub {
+  color: var(--text2);
+  font-size: 13px;
+  max-width: 600px;
+  margin-bottom: 3rem;
+  line-height: 1.9;
+}
+
+/* ============================================================
+   HERO / LANDING
+   ============================================================ */
+#hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 120px;
+  padding-bottom: 40px;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Animated grid background */
+#hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,255,231,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,255,231,0.04) 1px, transparent 1px);
+  background-size: 50px 50px;
+  animation: gridMove 20s linear infinite;
+}
+@keyframes gridMove {
+  from { background-position: 0 0; }
+  to { background-position: 50px 50px; }
+}
+
+/* Glowing orbs */
+#hero::after {
+  content: '';
+  position: absolute;
+  top: 20%; left: 60%;
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(127,90,240,0.15) 0%, transparent 70%);
+  border-radius: 50%;
+  animation: pulse 4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes pulse { 0%,100%{transform:scale(1);opacity:.7;} 50%{transform:scale(1.15);opacity:1;} }
+
+.hero-content { position: relative; z-index: 1; max-width: 700px; }
+
+.hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--neon);
+  margin-bottom: 1.5rem;
+}
+.hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 30px;
+  height: 1px;
+  background: var(--neon);
+  box-shadow: var(--glow);
+}
+
+.hero-title {
+  font-family: var(--font-head);
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
+  line-height: 1.05;
+  color: #fff;
+  margin-bottom: 1.5rem;
+}
+.hero-title em {
+  font-style: italic;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--neon);
+  text-shadow: none;
+}
+
+.hero-desc {
+  color: var(--text2);
+  font-size: 14px;
+  max-width: 480px;
+  margin-bottom: 2.5rem;
+  line-height: 2;
+}
+
+.hero-cta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--neon);
+  color: var(--bg);
+  padding: 12px 28px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  letter-spacing: 0.05em;
+  transition: var(--transition);
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.btn-primary:hover {
+  background: #fff;
+  box-shadow: 0 0 30px rgba(0,255,231,0.5);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--text);
+  padding: 12px 28px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: var(--transition);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.btn-secondary:hover {
+  border-color: var(--neon2);
+  color: var(--neon2);
+  background: rgba(0,184,255,0.07);
+}
+
+/* Hero stats */
+.hero-stats {
+  display: flex;
+  gap: 2rem;
+  margin-top: 3rem;
+  flex-wrap: wrap;
+}
+.stat-item { text-align: left; }
+.stat-num {
+  font-family: var(--font-head);
+  font-size: 2rem;
+  color: var(--neon);
+  display: block;
+  text-shadow: var(--glow);
+}
+.stat-label { font-size: 11px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Terminal typing animation */
+.typed-line {
+  font-size: 13px;
+  color: var(--green);
+  margin-bottom: 1.5rem;
+  font-family: var(--font-mono);
+}
+.typed-line span { border-right: 2px solid var(--green); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{border-color:var(--green);} 50%{border-color:transparent;} }
+
+/* ============================================================
+   QUOTE WIDGET
+   ============================================================ */
+.quote-ticker {
+  background: rgba(0,255,231,0.05);
+  border: 1px solid rgba(0,255,231,0.15);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  margin: 2rem 0;
+  position: relative;
+  overflow: hidden;
+}
+.quote-ticker::before {
+  content: '❝';
+  position: absolute;
+  left: 12px;
+  top: 8px;
+  font-size: 2rem;
+  color: rgba(0,255,231,0.15);
+  font-family: Georgia, serif;
+  line-height: 1;
+}
+.quote-text {
+  padding-left: 2rem;
+  color: var(--text);
+  font-size: 13px;
+  font-style: italic;
+  min-height: 40px;
+  transition: opacity 0.5s;
+}
+.quote-author { padding-left: 2rem; color: var(--neon); font-size: 11px; margin-top: 4px; letter-spacing: 0.1em; }
+
+/* ============================================================
+   TIMELINE SECTION
+   ============================================================ */
+#timeline { background: var(--bg); }
+
+.timeline-container {
+  position: relative;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.timeline-line {
+  position: absolute;
+  left: 50%;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, var(--neon) 0%, var(--neon3) 50%, var(--neon4) 100%);
+  transform: translateX(-50%);
+  box-shadow: var(--glow);
+}
+
+.tl-event {
+  display: flex;
+  gap: 2rem;
+  align-items: flex-start;
+  margin-bottom: 3rem;
+  position: relative;
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.tl-event.visible { opacity: 1; transform: translateY(0); }
+.tl-event:nth-child(even) { flex-direction: row-reverse; text-align: right; }
+
+.tl-dot {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--neon);
+  box-shadow: 0 0 20px var(--neon), 0 0 40px rgba(0,255,231,0.3);
+  z-index: 1;
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+.tl-dot:hover { transform: translateX(-50%) scale(1.5); }
+
+.tl-content {
+  width: calc(50% - 2rem);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  transition: var(--transition);
+  cursor: pointer;
+}
+.tl-content:hover {
+  border-color: var(--neon);
+  box-shadow: 0 0 20px rgba(0,255,231,0.1);
+  transform: translateY(-4px);
+}
+
+.tl-year {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--neon);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.tl-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 6px;
+  font-family: var(--font-head);
+}
+.tl-desc { font-size: 12px; color: var(--text2); line-height: 1.7; }
+.tl-tag {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin-top: 8px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tag-arpa { background: rgba(0,255,231,0.1); color: var(--neon); }
+.tag-proto { background: rgba(0,184,255,0.1); color: var(--neon2); }
+.tag-web { background: rgba(127,90,240,0.1); color: var(--neon3); }
+.tag-modern { background: rgba(247,37,133,0.1); color: var(--neon4); }
+
+/* ============================================================
+   NETWORK SIMULATOR
+   ============================================================ */
+#simulator { background: var(--bg2); }
+
+.sim-wrapper {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  max-width: 900px;
+}
+
+.sim-toolbar {
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sim-toolbar-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.d1{background:#ff5f57;} .d2{background:#ffbd2e;} .d3{background:#28ca41;}
+
+.sim-title-bar {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text3);
+  letter-spacing: 0.1em;
+}
+
+.sim-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sim-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text2);
+  padding: 5px 14px;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  transition: var(--transition);
+  letter-spacing: 0.05em;
+}
+.sim-btn:hover { border-color: var(--neon); color: var(--neon); }
+.sim-btn.active { border-color: var(--neon); color: var(--neon); background: rgba(0,255,231,0.07); }
+
+#network-canvas {
+  width: 100%;
+  height: 450px;
+  display: block;
+  background: var(--bg);
+  cursor: crosshair;
+}
+
+.sim-log {
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px;
+  font-size: 11px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  height: 120px;
+  overflow-y: auto;
+  line-height: 1.6;
+}
+.sim-log .log-entry { opacity: 0; animation: fadeIn 0.3s forwards; }
+.sim-log .log-entry .ts { color: var(--text3); }
+.sim-log .log-entry .ev { color: var(--neon); }
+.sim-log .log-entry .ok { color: var(--green); }
+.sim-log .log-entry .warn { color: var(--neon5); }
+@keyframes fadeIn { to{opacity:1;} }
+
+.protocol-selector {
+  display: flex;
+  gap: 8px;
+  margin: 1.5rem 0;
+  flex-wrap: wrap;
+}
+.proto-btn {
+  flex: 1;
+  min-width: 120px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  text-align: center;
+}
+.proto-btn.sel { border-color: var(--neon2); color: var(--neon2); background: rgba(0,184,255,0.07); }
+.proto-btn:hover { border-color: var(--neon2); color: var(--neon2); }
+
+/* ============================================================
+   ATTACKER BOX
+   ============================================================ */
+#attacker { background: var(--bg); }
+
+.attack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.attack-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: var(--transition);
+  cursor: pointer;
+}
+.attack-card:hover { transform: translateY(-4px); }
+
+.attack-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.attack-icon {
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.ai-red { background: rgba(247,37,133,0.15); border: 1px solid rgba(247,37,133,0.3); }
+.ai-yellow { background: rgba(255,190,11,0.15); border: 1px solid rgba(255,190,11,0.3); }
+.ai-purple { background: rgba(127,90,240,0.15); border: 1px solid rgba(127,90,240,0.3); }
+.ai-cyan { background: rgba(0,255,231,0.1); border: 1px solid rgba(0,255,231,0.2); }
+.ai-blue { background: rgba(0,184,255,0.1); border: 1px solid rgba(0,184,255,0.2); }
+.ai-green { background: rgba(57,255,20,0.1); border: 1px solid rgba(57,255,20,0.2); }
+
+.attack-name { font-size: 14px; color: #fff; font-weight: 600; }
+.attack-type { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-top: 2px; }
+
+.attack-body { padding: 16px 20px; }
+.attack-desc { font-size: 12px; color: var(--text2); line-height: 1.7; margin-bottom: 12px; }
+
+.risk-bar-wrap { margin-top: 10px; }
+.risk-label { font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.risk-bar { height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.risk-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+.rf-red { background: linear-gradient(90deg, var(--neon4), #ff6b6b); }
+.rf-yellow { background: linear-gradient(90deg, var(--neon5), #ffd60a); }
+.rf-purple { background: linear-gradient(90deg, var(--neon3), #c77dff); }
+.rf-cyan { background: linear-gradient(90deg, var(--neon), var(--neon2)); }
+
+.attack-sim-btn {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: var(--transition);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.attack-sim-btn:hover { border-color: var(--neon4); color: var(--neon4); background: rgba(247,37,133,0.06); }
+
+/* Attack demo modal */
+#attack-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(6,10,16,0.93);
+  backdrop-filter: blur(10px);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+#attack-modal.open { display: flex; }
+.modal-box {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  max-width: 700px;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+.modal-header {
+  background: var(--bg3);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { color: var(--neon4); font-size: 14px; letter-spacing: 0.05em; }
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text3);
+  font-size: 20px;
+  cursor: pointer;
+  transition: var(--transition);
+  line-height: 1;
+}
+.modal-close:hover { color: var(--neon4); }
+.modal-body { padding: 24px; }
+.modal-terminal {
+  background: var(--bg);
+  border-radius: var(--radius);
+  padding: 16px;
+  font-size: 12px;
+  color: var(--green);
+  font-family: var(--font-mono);
+  min-height: 180px;
+  max-height: 300px;
+  overflow-y: auto;
+  line-height: 1.8;
+  border: 1px solid var(--border);
+}
+.modal-explain {
+  margin-top: 16px;
+  padding: 14px;
+  background: rgba(255,190,11,0.06);
+  border: 1px solid rgba(255,190,11,0.2);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--neon5);
+  line-height: 1.7;
+}
+.modal-explain strong { color: #fff; }
+.modal-defense {
+  margin-top: 12px;
+  padding: 14px;
+  background: rgba(57,255,20,0.06);
+  border: 1px solid rgba(57,255,20,0.2);
+  border-radius: var(--radius);
+  font-size: 12px;
+  color: var(--green);
+  line-height: 1.7;
+}
+
+/* ============================================================
+   LEARNING MODULES (BASICS)
+   ============================================================ */
+#basics { background: var(--bg2); }
+
+.modules-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+.mod-tab {
+  padding: 7px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text2);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+  letter-spacing: 0.05em;
+}
+.mod-tab.active { background: var(--neon3); border-color: var(--neon3); color: #fff; }
+.mod-tab:hover:not(.active) { border-color: var(--neon3); color: var(--neon3); }
+
+.module-panel {
+  display: none;
+  animation: slideIn 0.3s ease;
+}
+.module-panel.active { display: block; }
+@keyframes slideIn { from{opacity:0;transform:translateX(20px);} to{opacity:1;transform:translateX(0);} }
+
+.module-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.module-content h3 {
+  font-family: var(--font-head);
+  font-size: 1.5rem;
+  color: #fff;
+  margin-bottom: 1rem;
+}
+.module-content p {
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.9;
+  margin-bottom: 1rem;
+}
+.module-content ul {
+  list-style: none;
+  margin-bottom: 1rem;
+}
+.module-content ul li {
+  font-size: 12px;
+  color: var(--text2);
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(26,48,80,0.5);
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.module-content ul li::before {
+  content: '▸';
+  color: var(--neon);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.module-visual {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  min-height: 280px;
+  position: relative;
+}
+
+/* IP Visual */
+.ip-breakdown {
+  font-family: var(--font-mono);
+  text-align: center;
+  margin-top: 1rem;
+}
+.ip-display {
+  font-size: 1.6rem;
+  color: var(--neon);
+  letter-spacing: 0.1em;
+  text-shadow: var(--glow);
+  margin-bottom: 1.5rem;
+}
+.ip-parts { display: flex; justify-content: center; gap: 2px; flex-wrap: wrap; }
+.ip-oct {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--neon2);
+  text-align: center;
+  min-width: 70px;
+}
+.ip-oct .oct-val { font-size: 1.1rem; color: var(--neon2); display: block; }
+.ip-oct .oct-bin { font-size: 9px; color: var(--text3); margin-top: 2px; }
+.ip-sep { color: var(--text3); line-height: 3; font-size: 18px; }
+.ip-class { margin-top: 12px; font-size: 11px; color: var(--text3); }
+.ip-class span { color: var(--neon5); }
+
+/* DNS Visual */
+.dns-flow { display: flex; flex-direction: column; gap: 10px; margin-top: 1rem; }
+.dns-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg3);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  font-size: 11px;
+  transition: var(--transition);
+  opacity: 0.5;
+}
+.dns-step.active { border-color: var(--neon2); opacity: 1; box-shadow: 0 0 12px rgba(0,184,255,0.15); }
+.dns-icon { font-size: 16px; flex-shrink: 0; }
+.dns-info { flex: 1; }
+.dns-name { color: var(--neon2); font-size: 12px; }
+.dns-detail { color: var(--text3); }
+.dns-arrow { color: var(--text3); font-size: 18px; text-align: center; }
+
+/* Encryption Visual */
+.enc-demo {
+  margin-top: 1rem;
+}
+.enc-input {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text);
+  width: 100%;
+  margin-bottom: 10px;
+  outline: none;
+  transition: var(--transition);
+}
+.enc-input:focus { border-color: var(--neon3); }
+.enc-output {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  word-break: break-all;
+  min-height: 60px;
+  margin-bottom: 8px;
+}
+.enc-label { font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 4px; }
+.enc-cipher { color: var(--neon3); }
+.enc-plain { color: var(--green); }
+
+/* HTTP/HTTPS */
+.http-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 1rem; }
+.http-col { background: var(--bg3); border-radius: var(--radius); padding: 14px; border: 1px solid var(--border); }
+.http-col h4 { font-size: 13px; margin-bottom: 10px; }
+.http-col.https h4 { color: var(--green); }
+.http-col.http h4 { color: var(--neon4); }
+.http-col ul { list-style: none; }
+.http-col ul li { font-size: 11px; color: var(--text2); padding: 5px 0; border-bottom: 1px solid rgba(26,48,80,0.4); }
+.http-col ul li::before { content: '• '; color: var(--text3); }
+
+/* Firewall Visual */
+.fw-visual { margin-top: 1rem; }
+.fw-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+}
+.fw-src { color: var(--text2); min-width: 100px; }
+.fw-arrow-line { flex: 1; height: 2px; background: var(--border); position: relative; }
+.fw-arrow-line::after { content: '▶'; position: absolute; right: -6px; top: 50%; transform: translateY(-50%); font-size: 10px; color: var(--text3); }
+.fw-arrow-line.allowed { background: var(--green); }
+.fw-arrow-line.allowed::after { color: var(--green); }
+.fw-arrow-line.blocked { background: var(--neon4); }
+.fw-arrow-line.blocked::after { color: var(--neon4); }
+.fw-middle { color: var(--neon5); font-size: 20px; cursor: pointer; }
+.fw-dst { color: var(--text2); min-width: 100px; text-align: right; }
+.fw-status { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+.fw-allow { color: var(--green); }
+.fw-block { color: var(--neon4); }
+
+/* ============================================================
+   PROGRESS / FIREBASE SECTION
+   ============================================================ */
+#progress-section { background: var(--bg); }
+
+.auth-panel {
+  max-width: 420px;
+  margin: 0 auto;
+}
+.auth-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+}
+.auth-box h3 { font-family: var(--font-head); font-size: 1.3rem; color: #fff; margin-bottom: 0.5rem; }
+.auth-box p { font-size: 12px; color: var(--text2); margin-bottom: 1.5rem; }
+
+.form-group { margin-bottom: 1rem; }
+.form-label { font-size: 11px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; display: block; margin-bottom: 6px; }
+.form-input {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text);
+  outline: none;
+  transition: var(--transition);
+}
+.form-input:focus { border-color: var(--neon3); box-shadow: 0 0 0 3px rgba(127,90,240,0.1); }
+.form-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--neon3);
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  transition: var(--transition);
+  letter-spacing: 0.05em;
+  margin-top: 0.5rem;
+}
+.form-btn:hover { background: #6b4dd6; box-shadow: var(--glow3); transform: translateY(-1px); }
+.form-switch { margin-top: 1rem; font-size: 12px; color: var(--text3); text-align: center; }
+.form-switch a { color: var(--neon3); cursor: pointer; text-decoration: none; }
+.auth-user-panel { display: none; }
+.auth-user-panel.visible { display: block; }
+.auth-user-panel h3 { font-family: var(--font-head); font-size: 1.2rem; color: #fff; margin-bottom: 0.5rem; }
+.auth-user-panel p { font-size: 12px; color: var(--text2); margin-bottom: 1.5rem; }
+.progress-modules { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem; }
+.prog-item { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.prog-name { flex: 1; font-size: 12px; color: var(--text2); }
+.prog-pct { font-size: 13px; color: var(--neon); }
+.prog-bar-wrap { width: 100px; background: var(--border); height: 4px; border-radius: 2px; overflow: hidden; }
+.prog-bar-fill { height: 100%; background: var(--neon); border-radius: 2px; }
+.signout-btn { background: transparent; border: 1px solid var(--neon4); color: var(--neon4); font-family: var(--font-mono); font-size: 12px; padding: 8px 20px; border-radius: var(--radius); cursor: pointer; transition: var(--transition); }
+.signout-btn:hover { background: var(--neon4); color: #fff; }
+#auth-msg { font-size: 12px; margin-top: 10px; text-align: center; min-height: 20px; }
+#auth-msg.err { color: var(--neon4); }
+#auth-msg.ok { color: var(--green); }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  background: var(--bg3);
+  border-top: 1px solid var(--border);
+  padding: 3rem 2rem;
+  text-align: center;
+}
+.footer-logo { font-family: var(--font-head); font-size: 2rem; color: var(--neon); text-shadow: var(--glow); margin-bottom: 0.5rem; }
+.footer-tagline { font-size: 12px; color: var(--text3); margin-bottom: 2rem; }
+.footer-links { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-bottom: 2rem; }
+.footer-links a { color: var(--text3); text-decoration: none; font-size: 12px; transition: var(--transition); }
+.footer-links a:hover { color: var(--neon); }
+.footer-dev { font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+.footer-dev span { color: var(--neon3); }
+.footer-college { font-size: 11px; color: var(--text3); letter-spacing: 0.08em; }
+.footer-purpose {
+  display: inline-block;
+  margin-top: 1.5rem;
+  font-size: 11px;
+  color: var(--text3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 16px;
+  letter-spacing: 0.1em;
+}
+
+/* ============================================================
+   SCROLL TO TOP
+   ============================================================ */
+#scroll-top {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  width: 42px; height: 42px;
+  background: var(--neon3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: var(--transition);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 500;
+  border: none;
+  color: #fff;
+  font-size: 18px;
+}
+#scroll-top.visible { opacity: 1; pointer-events: all; }
+#scroll-top:hover { transform: translateY(-4px); box-shadow: var(--glow3); }
+
+/* ============================================================
+   TOAST NOTIFICATION
+   ============================================================ */
+#toast {
+  position: fixed;
+  bottom: 5rem;
+  right: 2rem;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 20px;
+  font-size: 12px;
+  color: var(--green);
+  z-index: 9998;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 0.3s;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  nav { display: none; }
+  #auth-btn { display: none; }
+  .hamburger { display: flex; }
+  section { padding: 90px 1rem 50px; }
+
+  .timeline-line { display: none; }
+  .tl-event, .tl-event:nth-child(even) {
+    flex-direction: column !important;
+    text-align: left !important;
+  }
+  .tl-content { width: 100%; }
+  .tl-dot { display: none; }
+
+  .module-layout { grid-template-columns: 1fr; }
+  .http-compare { grid-template-columns: 1fr; }
+
+  .hero-title { font-size: 2.2rem; }
+  .hero-stats { gap: 1.5rem; }
+}
+
+@media (max-width: 500px) {
+  #header { padding: 0 1rem; }
+  .attack-grid { grid-template-columns: 1fr; }
+  #network-canvas { height: 300px; }
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.highlight { color: var(--neon); }
+.text-red { color: var(--neon4); }
+.text-purple { color: var(--neon3); }
+.text-yellow { color: var(--neon5); }
+.mono { font-family: var(--font-mono); }
+.mt1 { margin-top: 1rem; }
+.mb1 { margin-bottom: 1rem; }
+
+/* ============================================================
+   SECTION DIVIDER
+   ============================================================ */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+  margin: 0 2rem;
+}
+
+/* Loading state */
+.loading-dots::after {
+  content: '...';
+  animation: dots 1.5s infinite;
+}
+@keyframes dots { 0%{content:'.'} 33%{content:'..'} 66%{content:'...'} }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     HEADER
+     ============================================================ -->
+<header id="header">
+  <div class="logo">
+    <span>NetLab</span>
+    <span>// network &amp; security</span>
+  </div>
+  <nav>
+    <a href="#hero">Home</a>
+    <a href="#timeline">Timeline</a>
+    <a href="#simulator">Simulator</a>
+    <a href="#attacker">AttackerBox</a>
+    <a href="#basics">Basics</a>
+    <a href="#progress-section">Account</a>
+  </nav>
+  <button id="auth-btn" onclick="showAuthSection()">[ Login ]</button>
+  <div class="hamburger" id="ham-btn" onclick="toggleNav()">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- Mobile nav drawer -->
+<div id="nav-drawer">
+  <a href="#hero" onclick="toggleNav()">Home</a>
+  <a href="#timeline" onclick="toggleNav()">Timeline</a>
+  <a href="#simulator" onclick="toggleNav()">Simulator</a>
+  <a href="#attacker" onclick="toggleNav()">AttackerBox</a>
+  <a href="#basics" onclick="toggleNav()">Basics</a>
+  <a href="#progress-section" onclick="toggleNav()">Account</a>
+</div>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section id="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Interactive learning platform</div>
+
+    <p class="typed-line" id="typed-display">&gt; initializing NetLab<span id="cursor"> </span></p>
+
+    <h1 class="hero-title">
+      Understand<br>
+      <em>Networks</em> &amp;<br>
+      Cybersecurity
+    </h1>
+
+    <p class="hero-desc">
+      An interactive educational platform for BCA students covering network fundamentals, internet history, and cybersecurity concepts — built with curiosity in mind.
+    </p>
+
+    <!-- Rotating quote -->
+    <div class="quote-ticker">
+      <div class="quote-text" id="quote-text">The internet is becoming the town square for the global village of tomorrow.</div>
+      <div class="quote-author" id="quote-author">— Bill Gates</div>
+    </div>
+
+    <div class="hero-cta">
+      <a href="#timeline" class="btn-primary">▶ Start Learning</a>
+      <a href="#simulator" class="btn-secondary">⚡ Open Simulator</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat-item">
+        <span class="stat-num">7</span>
+        <span class="stat-label">Modules</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">15+</span>
+        <span class="stat-label">Concepts</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">6</span>
+        <span class="stat-label">Attack Types</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-num">Live</span>
+        <span class="stat-label">Simulation</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     INTERNET HISTORY TIMELINE
+     ============================================================ -->
+<section id="timeline">
+  <div class="section-label">// chapter 01</div>
+  <h2 class="section-title">Internet Evolution Timeline</h2>
+  <p class="section-sub">
+    From ARPANET's first message to the modern hyperconnected world — trace the incredible journey of how the internet was born and evolved.
+  </p>
+
+  <div class="timeline-container" id="timeline-events">
+    <!-- Events injected by JS -->
+  </div>
+</section>
+
+<!-- ============================================================
+     NETWORK SIMULATOR
+     ============================================================ -->
+<section id="simulator">
+  <div class="section-label">// chapter 02</div>
+  <h2 class="section-title">Live Network Simulator</h2>
+  <p class="section-sub">
+    Visualize how data packets travel across networks. Click a source node, then a destination — watch packets route through the network in real time.
+  </p>
+
+  <div class="protocol-selector">
+    <button class="proto-btn sel" onclick="selectProtocol('TCP')">TCP — Reliable</button>
+    <button class="proto-btn" onclick="selectProtocol('UDP')">UDP — Fast</button>
+    <button class="proto-btn" onclick="selectProtocol('HTTP')">HTTP</button>
+    <button class="proto-btn" onclick="selectProtocol('HTTPS')">HTTPS 🔒</button>
+    <button class="proto-btn" onclick="selectProtocol('DNS')">DNS Lookup</button>
+  </div>
+
+  <div class="sim-wrapper">
+    <div class="sim-toolbar">
+      <div class="sim-toolbar-dot d1"></div>
+      <div class="sim-toolbar-dot d2"></div>
+      <div class="sim-toolbar-dot d3"></div>
+      <div class="sim-title-bar">NetLab — Network Packet Simulator v2.0</div>
+      <div class="sim-controls">
+        <button class="sim-btn" onclick="resetSim()">↺ Reset</button>
+        <button class="sim-btn" onclick="autoDemo()">▶ Auto Demo</button>
+        <button class="sim-btn" onclick="togglePause()" id="pause-btn">⏸ Pause</button>
+      </div>
+    </div>
+    <canvas id="network-canvas"></canvas>
+    <div class="sim-log" id="sim-log">
+      <div class="log-entry"><span class="ts">[00:00:00]</span> <span class="ev">NetLab Simulator</span> initialized — click two nodes to send a packet&nbsp;<span class="ok">✓</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ATTACKER BOX
+     ============================================================ -->
+<section id="attacker">
+  <div class="section-label">// chapter 03</div>
+  <h2 class="section-title">AttackerBox — Security Concepts</h2>
+  <p class="section-sub">
+    Educational simulations of common attack vectors. Understanding how attacks work is the first step to defending against them. All simulations are conceptual and illustrative only.
+  </p>
+
+  <div class="attack-grid">
+    <!-- Cards injected by JS -->
+  </div>
+</section>
+
+<!-- Attack Modal -->
+<div id="attack-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modal-title">Attack Simulation</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-terminal" id="modal-terminal"></div>
+      <div class="modal-explain" id="modal-explain"></div>
+      <div class="modal-defense" id="modal-defense"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     BASICS MODULES
+     ============================================================ -->
+<section id="basics">
+  <div class="section-label">// chapter 04</div>
+  <h2 class="section-title">Network &amp; Security Basics</h2>
+  <p class="section-sub">
+    Master the fundamental concepts of networking and cybersecurity with interactive visual explanations.
+  </p>
+
+  <div class="modules-nav" id="modules-nav">
+    <button class="mod-tab active" onclick="switchModule('ip')">IP Address</button>
+    <button class="mod-tab" onclick="switchModule('dns')">DNS</button>
+    <button class="mod-tab" onclick="switchModule('http')">HTTP/HTTPS</button>
+    <button class="mod-tab" onclick="switchModule('firewall')">Firewalls</button>
+    <button class="mod-tab" onclick="switchModule('encryption')">Encryption</button>
+  </div>
+
+  <!-- IP Address Module -->
+  <div class="module-panel active" id="mod-ip">
+    <div class="module-layout">
+      <div class="module-content">
+        <h3>IP Addresses</h3>
+        <p>An IP (Internet Protocol) address is a unique numerical label assigned to every device connected to a computer network. Think of it as a postal address for your device on the internet.</p>
+        <ul>
+          <li><strong>IPv4</strong> — 32-bit address (e.g. 192.168.1.1), ~4.3 billion addresses</li>
+          <li><strong>IPv6</strong> — 128-bit address (e.g. 2001:db8::1), virtually unlimited addresses</li>
+          <li><strong>Public IP</strong> — Visible on the internet, assigned by ISP</li>
+          <li><strong>Private IP</strong> — Used inside local networks (192.168.x.x, 10.x.x.x)</li>
+          <li><strong>Static IP</strong> — Fixed address, same every time</li>
+          <li><strong>Dynamic IP</strong> — Changes each session, assigned by DHCP</li>
+          <li><strong>Subnet Mask</strong> — Defines which part is network vs host address</li>
+        </ul>
+      </div>
+      <div class="module-visual">
+        <div class="enc-label">IPv4 Address Breakdown</div>
+        <div class="ip-breakdown">
+          <div class="ip-display" id="ip-display">192.168.1.1</div>
+          <div class="ip-parts" id="ip-parts"></div>
+          <div class="ip-class" id="ip-class"></div>
+        </div>
+        <div style="margin-top: 1.5rem;">
+          <div class="enc-label">Enter an IPv4 address</div>
+          <input type="text" class="enc-input" id="ip-input" value="192.168.1.1" oninput="updateIP()" placeholder="e.g. 10.0.0.1" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DNS Module -->
+  <div class="module-panel" id="mod-dns">
+    <div class="module-layout">
+      <div class="module-content">
+        <h3>Domain Name System (DNS)</h3>
+        <p>DNS is the "phone book" of the internet. It translates human-readable domain names like <span class="highlight">google.com</span> into machine-readable IP addresses like <span class="highlight">142.250.185.46</span>.</p>
+        <ul>
+          <li><strong>DNS Resolver</strong> — Your ISP's server, first stop for DNS queries</li>
+          <li><strong>Root Name Server</strong> — Top of the DNS hierarchy (13 globally)</li>
+          <li><strong>TLD Server</strong> — Knows all .com, .org, .in domains</li>
+          <li><strong>Authoritative NS</strong> — Final answer for a specific domain</li>
+          <li><strong>TTL</strong> — Time-To-Live: how long to cache the answer</li>
+          <li><strong>A Record</strong> — Maps domain → IPv4 address</li>
+          <li><strong>AAAA Record</strong> — Maps domain → IPv6 address</li>
+          <li><strong>MX Record</strong> — Mail exchange server for a domain</li>
+        </ul>
+      </div>
+      <div class="module-visual">
+        <div class="enc-label">DNS Resolution Flow</div>
+        <div style="margin: 8px 0 12px;">
+          <input type="text" class="enc-input" id="dns-input" value="www.google.com" placeholder="Enter a domain..." />
+          <button class="sim-btn" style="width:100%;padding:8px;" onclick="animateDNS()">▶ Resolve Domain</button>
+        </div>
+        <div class="dns-flow" id="dns-flow">
+          <div class="dns-step" id="dns-0">
+            <div class="dns-icon">💻</div>
+            <div class="dns-info"><div class="dns-name">Your Browser</div><div class="dns-detail">Checks local cache first</div></div>
+          </div>
+          <div class="dns-arrow">↓</div>
+          <div class="dns-step" id="dns-1">
+            <div class="dns-icon">🔍</div>
+            <div class="dns-info"><div class="dns-name">DNS Resolver (ISP)</div><div class="dns-detail">Receives your query</div></div>
+          </div>
+          <div class="dns-arrow">↓</div>
+          <div class="dns-step" id="dns-2">
+            <div class="dns-icon">🌐</div>
+            <div class="dns-info"><div class="dns-name">Root Name Server</div><div class="dns-detail">Directs to TLD server</div></div>
+          </div>
+          <div class="dns-arrow">↓</div>
+          <div class="dns-step" id="dns-3">
+            <div class="dns-icon">📋</div>
+            <div class="dns-info"><div class="dns-name">TLD Server (.com)</div><div class="dns-detail">Directs to authoritative NS</div></div>
+          </div>
+          <div class="dns-arrow">↓</div>
+          <div class="dns-step" id="dns-4">
+            <div class="dns-icon">✅</div>
+            <div class="dns-info"><div class="dns-name">Authoritative Server</div><div class="dns-detail">Returns IP address</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTTP/HTTPS Module -->
+  <div class="module-panel" id="mod-http">
+    <div class="module-layout">
+      <div class="module-content">
+        <h3>HTTP vs HTTPS</h3>
+        <p>HTTP (HyperText Transfer Protocol) is the foundation of data communication on the web. HTTPS adds encryption via TLS/SSL to protect your data in transit.</p>
+        <ul>
+          <li><strong>GET</strong> — Retrieve a resource from server</li>
+          <li><strong>POST</strong> — Submit data to server</li>
+          <li><strong>PUT</strong> — Update an existing resource</li>
+          <li><strong>DELETE</strong> — Remove a resource</li>
+          <li><strong>Status 200</strong> — OK (success)</li>
+          <li><strong>Status 301</strong> — Moved permanently (redirect)</li>
+          <li><strong>Status 404</strong> — Not Found</li>
+          <li><strong>Status 500</strong> — Internal Server Error</li>
+          <li><strong>TLS Handshake</strong> — 3-step process to establish HTTPS</li>
+        </ul>
+      </div>
+      <div class="module-visual">
+        <div class="enc-label">HTTP vs HTTPS Comparison</div>
+        <div class="http-compare mt1">
+          <div class="http-col http">
+            <h4>⚠ HTTP</h4>
+            <ul>
+              <li>Port 80</li>
+              <li>No encryption</li>
+              <li>Data in plain text</li>
+              <li>No authentication</li>
+              <li>Susceptible to MITM</li>
+              <li>No SSL certificate</li>
+            </ul>
+          </div>
+          <div class="http-col https">
+            <h4>🔒 HTTPS</h4>
+            <ul>
+              <li>Port 443</li>
+              <li>TLS/SSL encrypted</li>
+              <li>Data is ciphertext</li>
+              <li>Authenticated by CA</li>
+              <li>Protected from MITM</li>
+              <li>SSL certificate required</li>
+            </ul>
+          </div>
+        </div>
+        <div style="margin-top: 1rem; background: var(--bg); border-radius: var(--radius); padding: 12px; font-size: 11px; color: var(--text2); border: 1px solid var(--border);">
+          <div style="color: var(--neon5); margin-bottom: 6px;">▸ TLS Handshake Steps</div>
+          <div>1. Client Hello → server capabilities</div>
+          <div>2. Server Hello → certificate sent</div>
+          <div>3. Key Exchange → session key created</div>
+          <div style="color: var(--green); margin-top: 6px;">✓ Encrypted tunnel established</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firewall Module -->
+  <div class="module-panel" id="mod-firewall">
+    <div class="module-layout">
+      <div class="module-content">
+        <h3>Firewalls</h3>
+        <p>A firewall is a network security system that monitors and controls incoming and outgoing network traffic based on predetermined security rules. It forms a barrier between a trusted internal network and untrusted external networks.</p>
+        <ul>
+          <li><strong>Packet Filtering</strong> — Inspects packets at network layer</li>
+          <li><strong>Stateful Inspection</strong> — Tracks connection state</li>
+          <li><strong>Application Layer</strong> — Deep packet inspection (DPI)</li>
+          <li><strong>Next-Gen Firewall</strong> — Includes IDS/IPS, app awareness</li>
+          <li><strong>Whitelist</strong> — Only allow listed traffic</li>
+          <li><strong>Blacklist</strong> — Block listed sources</li>
+          <li><strong>DMZ</strong> — Demilitarized zone for public servers</li>
+          <li><strong>Port Rules</strong> — Allow/deny based on TCP/UDP ports</li>
+        </ul>
+      </div>
+      <div class="module-visual">
+        <div class="enc-label">Firewall Rule Simulator</div>
+        <div class="fw-visual mt1" id="fw-visual">
+          <!-- Injected by JS -->
+        </div>
+        <div style="margin-top: 1rem; font-size: 11px; color: var(--text3); background: var(--bg); border-radius: var(--radius); padding: 10px; border: 1px solid var(--border);">
+          <div style="color: var(--neon); margin-bottom: 4px;">Current Rules</div>
+          <div>ALLOW: port 80 (HTTP), port 443 (HTTPS), port 22 (SSH)</div>
+          <div>BLOCK: port 23 (Telnet), port 21 (FTP), port 3389 (RDP)</div>
+          <div>BLOCK: suspicious IPs, malformed packets</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Encryption Module -->
+  <div class="module-panel" id="mod-encryption">
+    <div class="module-layout">
+      <div class="module-content">
+        <h3>Encryption Basics</h3>
+        <p>Encryption transforms readable data (plaintext) into an unreadable format (ciphertext) using an algorithm and a key. Only authorized parties with the correct key can decrypt it back.</p>
+        <ul>
+          <li><strong>Symmetric</strong> — Same key to encrypt and decrypt (AES, DES)</li>
+          <li><strong>Asymmetric</strong> — Public key encrypts, private key decrypts (RSA)</li>
+          <li><strong>AES-256</strong> — Military-grade, most common today</li>
+          <li><strong>RSA</strong> — Used for key exchange, digital signatures</li>
+          <li><strong>Hash Function</strong> — One-way transformation (SHA-256, MD5)</li>
+          <li><strong>Salt</strong> — Random data added before hashing passwords</li>
+          <li><strong>End-to-End</strong> — Only sender and receiver can read (WhatsApp)</li>
+          <li><strong>PKI</strong> — Public Key Infrastructure for certificate management</li>
+        </ul>
+      </div>
+      <div class="module-visual">
+        <div class="enc-label">Live Caesar Cipher Demo</div>
+        <div class="enc-demo mt1">
+          <div class="enc-label">Your message</div>
+          <input type="text" class="enc-input" id="enc-plain-input" placeholder="Type a message..." oninput="updateCipher()" value="HELLO WORLD" />
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <div class="enc-label" style="margin:0;">Shift key: <span id="shift-val" style="color:var(--neon)">13</span></div>
+            <input type="range" min="1" max="25" value="13" id="shift-slider" oninput="updateCipher()" style="flex:1;accent-color:var(--neon3);" />
+          </div>
+          <div class="enc-label">Encrypted (ciphertext)</div>
+          <div class="enc-output enc-cipher" id="enc-output"></div>
+          <div class="enc-label">Decrypted back</div>
+          <div class="enc-output enc-plain" id="dec-output"></div>
+          <div style="font-size: 10px; color: var(--text3); margin-top: 6px;">Caesar cipher shifts each letter by the key value. Real encryption (AES/RSA) is vastly more complex.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     USER PROGRESS (FIREBASE)
+     ============================================================ -->
+<section id="progress-section">
+  <div class="section-label">// chapter 05</div>
+  <h2 class="section-title">Your Learning Account</h2>
+  <p class="section-sub">
+    Sign in to save your progress, track modules completed, and sync your learning data across devices via Firebase.
+  </p>
+
+  <div class="auth-panel">
+    <!-- Auth Form -->
+    <div id="auth-form-box" class="auth-box">
+      <h3>Login / Sign Up</h3>
+      <p>Create an account to track your progress and save notes.</p>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-input" id="auth-email" placeholder="you@example.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" class="form-input" id="auth-password" placeholder="••••••••" />
+      </div>
+      <button class="form-btn" onclick="signIn()">[ Login ]</button>
+      <button class="form-btn" style="background:var(--bg3);border:1px solid var(--border);margin-top:8px;" onclick="signUp()">[ Create Account ]</button>
+      <div id="auth-msg"></div>
+      <div class="form-switch">Need help? Contact your instructor.</div>
+    </div>
+
+    <!-- Logged-in user panel -->
+    <div id="auth-user-box" class="auth-box auth-user-panel">
+      <h3>Welcome back! 👋</h3>
+      <p id="user-email-display">Logged in as: —</p>
+      <div class="enc-label" style="margin-bottom:10px;">Module Progress</div>
+      <div class="progress-modules" id="progress-modules">
+        <!-- Injected by JS -->
+      </div>
+      <button class="signout-btn" onclick="signOutUser()">[ Sign Out ]</button>
+      <div id="auth-msg-user" style="font-size:12px;margin-top:10px;color:var(--green);min-height:20px;"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-logo">NetLab</div>
+  <div class="footer-tagline">// Network &amp; Cybersecurity Education Platform</div>
+
+  <div class="footer-links">
+    <a href="#hero">Home</a>
+    <a href="#timeline">Timeline</a>
+    <a href="#simulator">Simulator</a>
+    <a href="#attacker">AttackerBox</a>
+    <a href="#basics">Basics</a>
+    <a href="#progress-section">Account</a>
+  </div>
+
+  <div class="footer-dev">Developer: <span>Sanjith S</span></div>
+  <div class="footer-college">BCA Final Year — Yadava College</div>
+
+  <div class="footer-purpose">For Educational &amp; Research Purposes Only</div>
+</footer>
+
+<!-- Scroll to top -->
+<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- Toast -->
+<div id="toast">✓ Copied!</div>
+
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* ============================================================
+   FIREBASE CONFIGURATION
+   Replace the config below with your own Firebase project
+   credentials from: https://console.firebase.google.com/
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+let fbApp = null, fbAuth = null, fbDB = null;
+
+try {
+  fbApp = firebase.initializeApp(firebaseConfig);
+  fbAuth = firebase.auth();
+  fbDB = firebase.database();
+  console.log("[NetLab] Firebase initialized");
+
+  fbAuth.onAuthStateChanged(user => {
+    if (user) {
+      showUserPanel(user);
+      loadUserProgress(user.uid);
+    } else {
+      showAuthForm();
+    }
+  });
+} catch(e) {
+  console.warn("[NetLab] Firebase not configured — auth features disabled.", e.message);
+}
+
+/* ============================================================
+   QUOTES
+   ============================================================ */
+const QUOTES = [
+  { text: "The internet is becoming the town square for the global village of tomorrow.", author: "Bill Gates" },
+  { text: "Security is always excessive until it's not enough.", author: "Robbie Sinclair" },
+  { text: "The more you learn, the more you earn.", author: "Warren Buffett" },
+  { text: "An investment in knowledge pays the best interest.", author: "Benjamin Franklin" },
+  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+  { text: "Curiosity is the engine of achievement.", author: "Ken Robinson" },
+  { text: "In the world of Internet, you cannot be an island.", author: "Biz Stone" },
+  { text: "Privacy is not something that I'm merely entitled to, it's an absolute prerequisite.", author: "Marlon Brando" },
+  { text: "The best defense is a good offense — know your enemy.", author: "Sun Tzu" },
+  { text: "Education is the most powerful weapon which you can use to change the world.", author: "Nelson Mandela" },
+  { text: "The internet is infrastructure, and infrastructure shapes society.", author: "Vint Cerf" },
+  { text: "Not all readers are leaders, but all leaders are readers.", author: "Harry Truman" },
+];
+
+let qIdx = 0;
+function rotateQuote() {
+  const qt = document.getElementById('quote-text');
+  const qa = document.getElementById('quote-author');
+  if (!qt || !qa) return;
+  qt.style.opacity = 0;
+  setTimeout(() => {
+    qIdx = (qIdx + 1) % QUOTES.length;
+    qt.textContent = QUOTES[qIdx].text;
+    qa.textContent = '— ' + QUOTES[qIdx].author;
+    qt.style.opacity = 1;
+  }, 500);
+}
+setInterval(rotateQuote, 5000);
+
+/* ============================================================
+   TYPED ANIMATION
+   ============================================================ */
+const TYPED_LINES = [
+  '> initializing NetLab...',
+  '> loading network modules...',
+  '> connecting to simulation engine...',
+  '> welcome, student!',
+];
+let tlIdx = 0, charIdx = 0, typing = true;
+const typedEl = document.getElementById('typed-display');
+
+function typeWriter() {
+  if (!typedEl) return;
+  const line = TYPED_LINES[tlIdx];
+  if (typing) {
+    if (charIdx <= line.length) {
+      typedEl.innerHTML = line.slice(0, charIdx) + '<span id="cursor"> </span>';
+      charIdx++;
+      setTimeout(typeWriter, 60);
+    } else {
+      typing = false;
+      setTimeout(typeWriter, 1800);
+    }
+  } else {
+    if (charIdx > 0) {
+      typedEl.innerHTML = line.slice(0, charIdx - 1) + '<span id="cursor"> </span>';
+      charIdx--;
+      setTimeout(typeWriter, 30);
+    } else {
+      typing = true;
+      tlIdx = (tlIdx + 1) % TYPED_LINES.length;
+      setTimeout(typeWriter, 400);
+    }
+  }
+}
+typeWriter();
+
+/* ============================================================
+   MOBILE NAV
+   ============================================================ */
+function toggleNav() {
+  document.getElementById('nav-drawer').classList.toggle('open');
+}
+function showAuthSection() {
+  document.getElementById('progress-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+/* ============================================================
+   SCROLL EVENTS
+   ============================================================ */
+window.addEventListener('scroll', () => {
+  const scrollBtn = document.getElementById('scroll-top');
+  if (window.scrollY > 400) scrollBtn.classList.add('visible');
+  else scrollBtn.classList.remove('visible');
+
+  // Animate timeline events
+  document.querySelectorAll('.tl-event').forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight - 80) el.classList.add('visible');
+  });
+});
+
+/* ============================================================
+   TIMELINE DATA & RENDER
+   ============================================================ */
+const TL_EVENTS = [
+  { year: '1969', title: 'ARPANET Born', desc: 'The first packet-switched network goes live. UCLA and Stanford exchange the first message: "LO" (meant to be "LOGIN" — system crashed). Defense dept. funded.', tag: 'tag-arpa', label: 'ARPANET' },
+  { year: '1971', title: 'Email Invented', desc: 'Ray Tomlinson sends the first network email between two computers. He also chose the @ symbol to separate user from host — a decision that changed history.', tag: 'tag-arpa', label: 'ARPANET' },
+  { year: '1974', title: 'TCP/IP Defined', desc: 'Vint Cerf and Bob Kahn publish the TCP/IP protocol — the "language" all internet computers speak. This becomes the foundation of the modern internet.', tag: 'tag-proto', label: 'Protocol' },
+  { year: '1983', title: 'DNS Created', desc: 'Paul Mockapetris invents DNS, replacing the single HOSTS.TXT file. Now domain names like "google.com" can map to IP addresses automatically.', tag: 'tag-proto', label: 'Protocol' },
+  { year: '1989', title: 'WWW Invented', desc: 'Tim Berners-Lee at CERN proposes the World Wide Web — hyperlinked documents over the internet. The first website goes live in 1991 at info.cern.ch', tag: 'tag-web', label: 'Web' },
+  { year: '1993', title: 'Mosaic Browser', desc: 'The first graphical web browser Mosaic launches, making the web accessible to non-technical users. Internet usage explodes 341,634% in one year.', tag: 'tag-web', label: 'Web' },
+  { year: '1994', title: 'SSL Invented', desc: 'Netscape develops SSL (now TLS) to secure internet communications. This enables e-commerce and online banking — the HTTPS lock icon is born.', tag: 'tag-web', label: 'Security' },
+  { year: '1998', title: 'Google Founded', desc: 'Larry Page and Sergey Brin launch Google from a garage. Their PageRank algorithm revolutionizes how the web is organized and searched.', tag: 'tag-web', label: 'Web' },
+  { year: '2004', title: 'Web 2.0 Era', desc: 'Social media, user-generated content, and dynamic web apps emerge. Facebook, YouTube, Reddit launch. The read-only web becomes read-write.', tag: 'tag-modern', label: 'Modern' },
+  { year: '2007', title: 'Mobile Internet', desc: 'iPhone launches, bringing true internet browsing to mobile. Mobile data traffic begins its exponential rise. Apps replace websites for many tasks.', tag: 'tag-modern', label: 'Modern' },
+  { year: '2013', title: 'Cloud & Big Data', desc: 'AWS, Azure, GCP dominate infrastructure. Snowden revelations expose global surveillance. End-to-end encryption becomes a mainstream demand.', tag: 'tag-modern', label: 'Modern' },
+  { year: '2020+', title: 'IoT, AI & Web3', desc: '50+ billion connected devices. AI transforms every layer of networking. Quantum-resistant cryptography developed. The metaverse and decentralized web (Web3) emerge.', tag: 'tag-modern', label: 'Future' },
+];
+
+function buildTimeline() {
+  const container = document.getElementById('timeline-events');
+  if (!container) return;
+  container.innerHTML = '<div class="timeline-line"></div>';
+  TL_EVENTS.forEach((ev, i) => {
+    const div = document.createElement('div');
+    div.className = 'tl-event';
+    div.innerHTML = `
+      <div class="tl-dot"></div>
+      <div class="tl-content">
+        <div class="tl-year">${ev.year}</div>
+        <div class="tl-title">${ev.title}</div>
+        <div class="tl-desc">${ev.desc}</div>
+        <span class="tl-tag ${ev.tag}">${ev.label}</span>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+  // Trigger visibility for initially visible items
+  setTimeout(() => {
+    document.querySelectorAll('.tl-event').forEach(el => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight) el.classList.add('visible');
+    });
+  }, 100);
+}
+buildTimeline();
+
+/* ============================================================
+   NETWORK SIMULATOR
+   ============================================================ */
+const canvas = document.getElementById('network-canvas');
+const ctx = canvas.getContext('2d');
+let simPaused = false;
+let selectedProtocol = 'TCP';
+let packets = [];
+let selectedNode = null;
+let animId;
+
+// Define network nodes
+let nodes = [];
+const NODE_DEFS = [
+  { id: 'client', label: 'Client', icon: '💻', type: 'client' },
+  { id: 'router1', label: 'Router A', icon: '⬡', type: 'router' },
+  { id: 'router2', label: 'Router B', icon: '⬡', type: 'router' },
+  { id: 'firewall', label: 'Firewall', icon: '🛡', type: 'firewall' },
+  { id: 'server', label: 'Server', icon: '🖥', type: 'server' },
+  { id: 'dns', label: 'DNS', icon: '📋', type: 'dns' },
+  { id: 'cdn', label: 'CDN', icon: '☁', type: 'cdn' },
+];
+
+// Node connections (edges)
+const EDGES = [
+  ['client', 'router1'],
+  ['router1', 'router2'],
+  ['router2', 'firewall'],
+  ['firewall', 'server'],
+  ['router1', 'dns'],
+  ['router2', 'cdn'],
+  ['cdn', 'server'],
+];
+
+function resizeCanvas() {
+  const wrapper = canvas.parentElement;
+  canvas.width = wrapper.offsetWidth;
+  canvas.height = 450;
+  positionNodes();
+}
+
+function positionNodes() {
+  const W = canvas.width, H = canvas.height;
+  const positions = {
+    client:   [W * 0.08, H * 0.5],
+    router1:  [W * 0.28, H * 0.35],
+    router2:  [W * 0.52, H * 0.35],
+    firewall: [W * 0.72, H * 0.35],
+    server:   [W * 0.92, H * 0.5],
+    dns:      [W * 0.28, H * 0.72],
+    cdn:      [W * 0.52, H * 0.72],
+  };
+  nodes = NODE_DEFS.map(n => ({
+    ...n,
+    x: positions[n.id][0],
+    y: positions[n.id][1],
+    pulse: 0,
+    active: false,
+  }));
+}
+
+function getNode(id) { return nodes.find(n => n.id === id); }
+
+function getEdgePaths() {
+  return EDGES.map(([a, b]) => {
+    const na = getNode(a), nb = getNode(b);
+    return { a: na, b: nb };
+  });
+}
+
+let dataFlow = []; // animated data flow on edges
+
+function drawSim() {
+  if (simPaused) { animId = requestAnimationFrame(drawSim); return; }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Draw edges
+  getEdgePaths().forEach(({ a, b }) => {
+    if (!a || !b) return;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = 'rgba(26,48,80,0.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // Draw data flow particles on edges
+  dataFlow.forEach((df, i) => {
+    df.t += df.speed;
+    if (df.t > 1) { dataFlow.splice(i, 1); return; }
+    const x = df.ax + (df.bx - df.ax) * df.t;
+    const y = df.ay + (df.by - df.ay) * df.t;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = df.color;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = df.color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  });
+
+  // Draw packets
+  packets.forEach((pkt, i) => {
+    pkt.progress += pkt.speed;
+    if (pkt.progress > 1) {
+      pkt.progress = 0;
+      pkt.step++;
+      if (pkt.step >= pkt.path.length - 1) {
+        // Packet arrived
+        const dest = getNode(pkt.path[pkt.path.length - 1]);
+        if (dest) { dest.active = true; dest.pulse = 1; }
+        addLog(`Packet arrived at <span class="ev">${dest ? dest.label : '?'}</span> — <span class="ok">[${selectedProtocol} ACK]</span>`);
+        packets.splice(i, 1);
+        return;
+      }
+    }
+    const fromNode = getNode(pkt.path[pkt.step]);
+    const toNode = getNode(pkt.path[pkt.step + 1]);
+    if (!fromNode || !toNode) return;
+    const x = fromNode.x + (toNode.x - fromNode.x) * pkt.progress;
+    const y = fromNode.y + (toNode.y - fromNode.y) * pkt.progress;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fillStyle = pkt.color;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = pkt.color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Packet label
+    ctx.fillStyle = '#fff';
+    ctx.font = '9px ' + getComputedStyle(document.body).getPropertyValue('--font-mono');
+    ctx.textAlign = 'center';
+    ctx.fillText(pkt.label, x, y - 12);
+  });
+
+  // Draw nodes
+  nodes.forEach(node => {
+    if (node.pulse > 0) { node.pulse -= 0.03; }
+
+    // Pulse ring
+    if (node.pulse > 0) {
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 28 + (1 - node.pulse) * 20, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(0,255,231,${node.pulse * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Node circle
+    const isSelected = selectedNode && selectedNode.id === node.id;
+    const r = 22;
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
+
+    const colorMap = { client: '#00ffe7', router: '#00b8ff', firewall: '#f72585', server: '#39ff14', dns: '#ffbe0b', cdn: '#7f5af0' };
+    const col = colorMap[node.type] || '#00ffe7';
+    ctx.fillStyle = isSelected ? col : 'rgba(14,24,37,0.95)';
+    ctx.strokeStyle = isSelected ? col : (node.active ? col : '#1a3050');
+    ctx.lineWidth = isSelected ? 3 : 2;
+    if (isSelected) { ctx.shadowBlur = 20; ctx.shadowColor = col; }
+    ctx.fill();
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Icon
+    ctx.font = '14px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(node.icon, node.x, node.y + 5);
+
+    // Label
+    ctx.fillStyle = isSelected ? col : '#7a9bbf';
+    ctx.font = `10px ${getComputedStyle(document.body).getPropertyValue('--font-mono')}`;
+    ctx.fillText(node.label, node.x, node.y + r + 14);
+  });
+
+  animId = requestAnimationFrame(drawSim);
+}
+
+// Send a packet between two nodes via a computed path
+function sendPacket(fromId, toId) {
+  // Build path (simplified routing)
+  const paths = {
+    'client-server': ['client', 'router1', 'router2', 'firewall', 'server'],
+    'client-dns': ['client', 'router1', 'dns'],
+    'client-cdn': ['client', 'router1', 'router2', 'cdn'],
+    'client-router1': ['client', 'router1'],
+    'client-router2': ['client', 'router1', 'router2'],
+    'client-firewall': ['client', 'router1', 'router2', 'firewall'],
+    'server-client': ['server', 'firewall', 'router2', 'router1', 'client'],
+    'dns-client': ['dns', 'router1', 'client'],
+    'cdn-client': ['cdn', 'router2', 'router1', 'client'],
+  };
+  const key = `${fromId}-${toId}`;
+  const path = paths[key] || [fromId, toId];
+
+  const colors = { TCP: '#00ffe7', UDP: '#ffbe0b', HTTP: '#00b8ff', HTTPS: '#39ff14', DNS: '#7f5af0' };
+  const labels = { TCP: 'TCP', UDP: 'UDP', HTTP: 'REQ', HTTPS: '🔒REQ', DNS: 'DNS?' };
+
+  packets.push({
+    path,
+    step: 0,
+    progress: 0,
+    speed: 0.008 + Math.random() * 0.004,
+    color: colors[selectedProtocol] || '#00ffe7',
+    label: labels[selectedProtocol] || 'PKT',
+  });
+
+  // Activate source node
+  const src = getNode(fromId);
+  if (src) { src.active = true; src.pulse = 1; }
+
+  addLog(`<span class="ts">[${timestamp()}]</span> Sending <span class="ev">${selectedProtocol}</span> packet: <span class="ev">${getNode(fromId)?.label || fromId}</span> → <span class="ev">${getNode(toId)?.label || toId}</span>`);
+
+  // Spawn edge flow particles
+  spawnEdgeFlow(fromId, toId, colors[selectedProtocol]);
+}
+
+function spawnEdgeFlow(fromId, toId, color) {
+  const from = getNode(fromId), to = getNode(toId);
+  if (!from || !to) return;
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      dataFlow.push({
+        ax: from.x, ay: from.y,
+        bx: to.x, by: to.y,
+        t: 0, speed: 0.015 + Math.random() * 0.01,
+        color: color || '#00ffe7',
+      });
+    }, i * 200);
+  }
+}
+
+canvas.addEventListener('click', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const clicked = nodes.find(n => {
+    const dx = mx - n.x, dy = my - n.y;
+    return Math.sqrt(dx * dx + dy * dy) < 28;
+  });
+
+  if (!clicked) return;
+
+  if (!selectedNode) {
+    selectedNode = clicked;
+    addLog(`<span class="ts">[${timestamp()}]</span> Selected source: <span class="ev">${clicked.label}</span> — now click a destination`);
+  } else if (selectedNode.id !== clicked.id) {
+    sendPacket(selectedNode.id, clicked.id);
+    selectedNode = null;
+  } else {
+    selectedNode = null;
+  }
+});
+
+function selectProtocol(p) {
+  selectedProtocol = p;
+  document.querySelectorAll('.proto-btn').forEach(b => b.classList.remove('sel'));
+  event.target.classList.add('sel');
+  addLog(`<span class="ts">[${timestamp()}]</span> Protocol switched to <span class="ev">${p}</span>`);
+}
+
+function resetSim() {
+  packets = [];
+  dataFlow = [];
+  selectedNode = null;
+  nodes.forEach(n => { n.active = false; n.pulse = 0; });
+  addLog(`<span class="ts">[${timestamp()}]</span> <span class="warn">Simulator reset</span>`);
+}
+
+function togglePause() {
+  simPaused = !simPaused;
+  document.getElementById('pause-btn').textContent = simPaused ? '▶ Resume' : '⏸ Pause';
+}
+
+function autoDemo() {
+  const demos = [
+    () => sendPacket('client', 'dns'),
+    () => sendPacket('dns', 'client'),
+    () => sendPacket('client', 'server'),
+    () => sendPacket('server', 'client'),
+    () => sendPacket('client', 'cdn'),
+  ];
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= demos.length) { clearInterval(interval); return; }
+    demos[i]();
+    i++;
+  }, 1200);
+}
+
+// Log helper
+let logCount = 0;
+function addLog(msg) {
+  const log = document.getElementById('sim-log');
+  if (!log) return;
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = msg;
+  log.appendChild(entry);
+  log.scrollTop = log.scrollHeight;
+  logCount++;
+  if (logCount > 50) { log.removeChild(log.firstChild); }
+}
+
+function timestamp() {
+  const d = new Date();
+  return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+}
+
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+drawSim();
+
+/* ============================================================
+   ATTACKER BOX
+   ============================================================ */
+const ATTACKS = [
+  {
+    name: 'Packet Sniffing',
+    type: 'Passive Attack',
+    icon: '👁',
+    iconClass: 'ai-purple',
+    desc: 'Intercepting and capturing network packets as they travel across a network. Attackers use tools like Wireshark to read unencrypted traffic.',
+    risk: 75, riskClass: 'rf-purple',
+    sim: {
+      title: 'Packet Sniffing — Simulation',
+      lines: [
+        '$ sudo tcpdump -i eth0 -n',
+        'tcpdump: verbose output suppressed, use -v or -vv',
+        'listening on eth0, link-type EN10MB (Ethernet)',
+        '',
+        '10:24:51.234 IP 192.168.1.5.54321 > 93.184.216.34.80: HTTP',
+        '  GET / HTTP/1.1',
+        '  Host: example.com',
+        '  Authorization: Basic dXNlcjpwYXNzd29yZA==',  // base64 user:password
+        '',
+        '10:24:51.891 IP 93.184.216.34.80 > 192.168.1.5.54321: HTTP',
+        '  HTTP/1.1 200 OK',
+        '  Set-Cookie: session_id=abc123; HttpOnly',
+        '',
+        '[!] Captured credentials in plaintext HTTP traffic',
+        '[!] Base64 decoded: user:password',
+        '[!] Session cookie extracted: abc123',
+      ],
+      explain: '<strong>How it works:</strong> When data travels unencrypted over a network, anyone on the same network segment can "listen" to all traffic — like overhearing a conversation in a public place.',
+      defense: '🛡 Defense: Always use HTTPS/TLS encryption. Use VPNs on public WiFi. Switch to SSH instead of Telnet. Encrypt sensitive data at the application layer.',
+    }
+  },
+  {
+    name: 'DNS Spoofing',
+    type: 'MITM Attack',
+    icon: '🎭',
+    iconClass: 'ai-yellow',
+    desc: 'Corrupting a DNS resolver\'s cache with false records, redirecting users to malicious websites that look identical to legitimate ones.',
+    risk: 85, riskClass: 'rf-yellow',
+    sim: {
+      title: 'DNS Spoofing / Cache Poisoning',
+      lines: [
+        '$ Attacker poisoning DNS cache...',
+        '',
+        '> Sending forged DNS response:',
+        '  QUERY: www.bankofamerica.com',
+        '  REAL   IP: 171.161.0.1 (legitimate)',
+        '  FORGED IP: 192.168.1.100 (attacker)',
+        '',
+        '> DNS cache poisoned!',
+        '',
+        '> Victim types: www.bankofamerica.com',
+        '> DNS returns: 192.168.1.100 (malicious server)',
+        '> Browser renders: Fake bank login page',
+        '',
+        '> Victim enters credentials...',
+        '> Username: john@email.com',
+        '> Password: ••••••••  [CAPTURED]',
+        '',
+        '[!] Attack successful — phishing complete',
+      ],
+      explain: '<strong>How it works:</strong> DNS resolvers cache results to speed up browsing. An attacker sends a flood of forged DNS responses with a malicious IP, hoping one gets cached before the real server responds.',
+      defense: '🛡 Defense: Use DNSSEC (DNS Security Extensions). Use trusted DNS resolvers (1.1.1.1, 8.8.8.8). Enable DNS-over-HTTPS (DoH). Check SSL certificates before entering credentials.',
+    }
+  },
+  {
+    name: 'DDoS Attack',
+    type: 'Availability Attack',
+    icon: '💥',
+    iconClass: 'ai-red',
+    desc: 'Overwhelming a target server with a massive flood of requests from thousands of compromised machines (botnet) until it crashes or becomes unavailable.',
+    risk: 95, riskClass: 'rf-red',
+    sim: {
+      title: 'Distributed Denial of Service (DDoS)',
+      lines: [
+        '> Botnet activated: 50,000 zombie machines',
+        '> Target: www.targetsite.com (203.0.113.42)',
+        '',
+        '> SYN Flood initiated...',
+        '  [BOT_001] → 1,200 requests/sec',
+        '  [BOT_002] → 980 requests/sec',
+        '  [BOT_003] → 1,450 requests/sec',
+        '  ... (49,997 more bots)',
+        '',
+        '> Total traffic: 2.4 Gbps (normal: 10 Mbps)',
+        '',
+        '> Server response time: 250ms → 8,000ms → TIMEOUT',
+        '> Connection queue: 100% FULL',
+        '> Legitimate users: CONNECTION REFUSED',
+        '',
+        '[!] Target is DOWN',
+        '[!] Uptime: 0% — all requests failing',
+        '[!] Estimated downtime: until CDN/ISP intervenes',
+      ],
+      explain: '<strong>How it works:</strong> A botnet of thousands of infected computers sends traffic simultaneously. The server cannot distinguish real users from attack traffic, and its resources (bandwidth, CPU, memory) get exhausted.',
+      defense: '🛡 Defense: Use a CDN with DDoS protection (Cloudflare). Rate limiting and traffic scrubbing centers. Anycast routing to distribute load. Work with ISP for upstream filtering. Auto-scaling infrastructure.',
+    }
+  },
+  {
+    name: 'SQL Injection',
+    type: 'Injection Attack',
+    icon: '💉',
+    iconClass: 'ai-cyan',
+    desc: 'Inserting malicious SQL code into a web form or URL that gets executed by the database, allowing attackers to bypass authentication, read, modify, or delete data.',
+    risk: 90, riskClass: 'rf-cyan',
+    sim: {
+      title: 'SQL Injection Attack',
+      lines: [
+        "> Normal login form input:",
+        "  Username: john@email.com",
+        "  Password: mypassword123",
+        "  SQL: SELECT * FROM users WHERE email='john@email.com'",
+        "       AND password='mypassword123'",
+        "",
+        "> Attacker's malicious input:",
+        "  Username: admin@bank.com'--",
+        "  Password: anything",
+        "",
+        "  SQL: SELECT * FROM users WHERE email='admin@bank.com'--'",
+        "       AND password='anything'",
+        "",
+        "  NOTE: -- comments out the password check!",
+        "",
+        "> Result: Logged in as admin WITHOUT knowing password!",
+        "[!] Database exposed: 50,000 user records",
+        "[!] Attack type: Authentication bypass via SQLi",
+      ],
+      explain: '<strong>How it works:</strong> When user input is directly concatenated into SQL queries without sanitization, special characters like single quotes can break out of the string context and inject arbitrary SQL commands.',
+      defense: '🛡 Defense: Use parameterized queries / prepared statements. Never concatenate user input into SQL. Use an ORM. Apply principle of least privilege to DB user. Use a WAF (Web Application Firewall). Input validation.',
+    }
+  },
+  {
+    name: 'Man-in-the-Middle',
+    type: 'Interception Attack',
+    icon: '🕵',
+    iconClass: 'ai-blue',
+    desc: 'Secretly positioning between two communicating parties, intercepting and potentially altering messages without either party knowing.',
+    risk: 80, riskClass: 'rf-purple',
+    sim: {
+      title: 'Man-in-the-Middle (MITM) Attack',
+      lines: [
+        '> Normal: Alice ←——————→ Bob',
+        '> Attack: Alice ←→ [ATTACKER] ←→ Bob',
+        '',
+        '> ARP Poisoning initiated...',
+        "  Telling Alice: 'Bob's MAC = AA:BB:CC (attacker)'",
+        "  Telling Bob:   'Alice's MAC = AA:BB:CC (attacker)'",
+        '',
+        '> Alice sends to Bob (actually to attacker):',
+        '  "Transfer $5,000 to account 12345"',
+        '',
+        '> Attacker intercepts & modifies:',
+        '  "Transfer $5,000 to account 99999" (attacker account)',
+        '',
+        '> Attacker forwards modified message to Bob',
+        '> Bob processes: transfer to account 99999',
+        '',
+        '[!] Message tampered — neither party detected it',
+        '[!] Attacker received: $5,000',
+      ],
+      explain: '<strong>How it works:</strong> Using ARP poisoning, SSL stripping, or rogue WiFi hotspots, an attacker inserts themselves into a communication channel. They relay messages between both parties while being able to read and modify everything.',
+      defense: '🛡 Defense: Use HTTPS everywhere (HSTS). Certificate pinning in apps. VPN on public networks. Verify SSL certificates. Use mutual TLS (mTLS). Avoid untrusted WiFi networks. Enable 2FA.',
+    }
+  },
+  {
+    name: 'Phishing',
+    type: 'Social Engineering',
+    icon: '🎣',
+    iconClass: 'ai-green',
+    desc: 'Crafting deceptive emails, websites, or messages that impersonate trusted entities to trick users into revealing credentials or clicking malicious links.',
+    risk: 88, riskClass: 'rf-yellow',
+    sim: {
+      title: 'Phishing Attack Simulation',
+      lines: [
+        '> Attacker crafts phishing email:',
+        '',
+        '  From: security@paypa1.com  ← notice "1" not "l"',
+        '  To: victim@email.com',
+        '  Subject: 🚨 URGENT: Your account is suspended!',
+        '',
+        '  "Dear Valued Customer,',
+        '   We detected unusual activity. Verify NOW or',
+        '   your account will be permanently deleted.',
+        '   Click here: http://paypa1-verify.malicious.com"',
+        '',
+        '> Victim clicks link...',
+        '> Opens: Perfect clone of PayPal login page',
+        '',
+        '> Victim enters: user@email.com / password123',
+        '> Attacker receives credentials INSTANTLY',
+        '> Attacker logs into real PayPal account',
+        '[!] Account compromised via social engineering',
+      ],
+      explain: '<strong>How it works:</strong> Phishing exploits human psychology — urgency, fear, authority. The attack requires no technical vulnerability; it targets the user. Spear phishing targets specific individuals with personalized messages.',
+      defense: '🛡 Defense: Verify sender email carefully. Never click suspicious links — go directly to website. Enable 2FA on all accounts. Use a password manager. Hover over links before clicking. Report suspicious emails.',
+    }
+  },
+];
+
+function buildAttackGrid() {
+  const grid = document.querySelector('.attack-grid');
+  if (!grid) return;
+  ATTACKS.forEach((atk, i) => {
+    const card = document.createElement('div');
+    card.className = 'attack-card';
+    card.innerHTML = `
+      <div class="attack-header">
+        <div class="attack-icon ${atk.iconClass}">${atk.icon}</div>
+        <div>
+          <div class="attack-name">${atk.name}</div>
+          <div class="attack-type">${atk.type}</div>
+        </div>
+      </div>
+      <div class="attack-body">
+        <div class="attack-desc">${atk.desc}</div>
+        <div class="risk-bar-wrap">
+          <div class="risk-label"><span>Risk Level</span><span>${atk.risk}%</span></div>
+          <div class="risk-bar"><div class="risk-fill ${atk.riskClass}" style="width:0%" data-width="${atk.risk}%"></div></div>
+        </div>
+        <button class="attack-sim-btn" onclick="openAttackModal(${i})">▶ Simulate Attack</button>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Animate risk bars when in view
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.querySelectorAll('.risk-fill').forEach(bar => {
+          bar.style.width = bar.dataset.width;
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+  grid.querySelectorAll('.attack-card').forEach(c => observer.observe(c));
+}
+buildAttackGrid();
+
+// Modal
+let modalTimeout;
+function openAttackModal(idx) {
+  const atk = ATTACKS[idx];
+  const modal = document.getElementById('attack-modal');
+  const terminal = document.getElementById('modal-terminal');
+  const explain = document.getElementById('modal-explain');
+  const defense = document.getElementById('modal-defense');
+
+  document.getElementById('modal-title').textContent = '⚠ ' + atk.name + ' — Educational Simulation';
+  terminal.innerHTML = '';
+  explain.innerHTML = atk.sim.explain;
+  defense.innerHTML = atk.sim.defense;
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  let i = 0;
+  clearInterval(modalTimeout);
+  modalTimeout = setInterval(() => {
+    if (i >= atk.sim.lines.length) { clearInterval(modalTimeout); return; }
+    const line = document.createElement('div');
+    line.textContent = atk.sim.lines[i];
+    if (atk.sim.lines[i].startsWith('[!]')) line.style.color = '#f72585';
+    else if (atk.sim.lines[i].startsWith('>')) line.style.color = '#00ffe7';
+    else if (atk.sim.lines[i].startsWith('$')) line.style.color = '#ffbe0b';
+    terminal.appendChild(line);
+    terminal.scrollTop = terminal.scrollHeight;
+    i++;
+  }, 180);
+}
+
+function closeModal() {
+  document.getElementById('attack-modal').classList.remove('open');
+  document.body.style.overflow = '';
+  clearInterval(modalTimeout);
+}
+
+/* ============================================================
+   MODULES — IP
+   ============================================================ */
+function updateIP() {
+  const val = document.getElementById('ip-input').value.trim();
+  const parts = val.split('.');
+  const display = document.getElementById('ip-display');
+  const partsEl = document.getElementById('ip-parts');
+  const classEl = document.getElementById('ip-class');
+
+  if (parts.length === 4 && parts.every(p => !isNaN(p) && p >= 0 && p <= 255)) {
+    display.textContent = val;
+    partsEl.innerHTML = parts.map(p => `
+      <div class="ip-oct">
+        <span class="oct-val">${p}</span>
+        <div class="oct-bin">${parseInt(p).toString(2).padStart(8, '0')}</div>
+      </div>
+      <div class="ip-sep">.</div>
+    `).join('').replace(/<div class="ip-sep">.<\/div>$/, '');
+
+    const first = parseInt(parts[0]);
+    let cls = 'Unknown';
+    if (first >= 1 && first <= 126) cls = 'Class A (Large networks, 16M hosts)';
+    else if (first === 127) cls = 'Loopback address (localhost)';
+    else if (first >= 128 && first <= 191) cls = 'Class B (Medium networks, 65K hosts)';
+    else if (first >= 192 && first <= 223) cls = 'Class C (Small networks, 254 hosts)';
+    else if (first >= 224 && first <= 239) cls = 'Class D (Multicast)';
+    else if (first >= 240) cls = 'Class E (Reserved/Experimental)';
+    classEl.innerHTML = `Network Class: <span>${cls}</span>`;
+  }
+}
+updateIP();
+
+/* ============================================================
+   MODULES — DNS Animation
+   ============================================================ */
+let dnsAnimTimer;
+function animateDNS() {
+  const steps = [0, 1, 2, 3, 4];
+  steps.forEach(s => document.getElementById(`dns-${s}`).classList.remove('active'));
+  let i = 0;
+  clearInterval(dnsAnimTimer);
+  const domain = document.getElementById('dns-input').value || 'www.google.com';
+  document.getElementById('dns-0').querySelector('.dns-detail').textContent = `Resolving: ${domain}`;
+  dnsAnimTimer = setInterval(() => {
+    if (i > 4) { clearInterval(dnsAnimTimer); return; }
+    document.getElementById(`dns-${i}`).classList.add('active');
+    i++;
+  }, 800);
+}
+
+/* ============================================================
+   MODULES — Encryption (Caesar Cipher)
+   ============================================================ */
+function updateCipher() {
+  const plain = (document.getElementById('enc-plain-input').value || '').toUpperCase();
+  const shift = parseInt(document.getElementById('shift-slider').value) || 13;
+  document.getElementById('shift-val').textContent = shift;
+
+  function caesar(str, s) {
+    return str.split('').map(c => {
+      if (c >= 'A' && c <= 'Z') return String.fromCharCode(((c.charCodeAt(0) - 65 + s) % 26) + 65);
+      return c;
+    }).join('');
+  }
+
+  const encrypted = caesar(plain, shift);
+  const decrypted = caesar(encrypted, 26 - shift);
+  document.getElementById('enc-output').textContent = encrypted;
+  document.getElementById('dec-output').textContent = decrypted;
+}
+updateCipher();
+
+/* ============================================================
+   MODULES — Firewall Visual
+   ============================================================ */
+const FW_RULES = [
+  { src: 'Browser (80)', dst: 'Web Server', allowed: true, note: 'HTTP allowed' },
+  { src: 'Browser (443)', dst: 'Web Server', allowed: true, note: 'HTTPS allowed' },
+  { src: 'Telnet (23)', dst: 'Server', allowed: false, note: 'Blocked — insecure' },
+  { src: 'SSH (22)', dst: 'Admin', allowed: true, note: 'SSH allowed' },
+  { src: 'RDP (3389)', dst: 'Server', allowed: false, note: 'Blocked — high risk' },
+  { src: 'Malware Bot', dst: 'Database', allowed: false, note: 'Blocked — threat' },
+];
+
+function buildFirewall() {
+  const el = document.getElementById('fw-visual');
+  if (!el) return;
+  el.innerHTML = FW_RULES.map(r => `
+    <div class="fw-row">
+      <div class="fw-src" style="font-size:11px;">${r.src}</div>
+      <div class="fw-arrow-line ${r.allowed ? 'allowed' : 'blocked'}"></div>
+      <div class="fw-middle">🛡</div>
+      <div class="fw-arrow-line ${r.allowed ? 'allowed' : 'blocked'}"></div>
+      <div class="fw-dst" style="font-size:11px;">${r.dst}</div>
+      <div class="fw-status ${r.allowed ? 'fw-allow' : 'fw-block'}" style="margin-left:8px;min-width:70px;font-size:10px;">${r.allowed ? '✓ ALLOW' : '✕ BLOCK'}</div>
+    </div>
+  `).join('');
+}
+buildFirewall();
+
+/* ============================================================
+   MODULE SWITCHING
+   ============================================================ */
+function switchModule(name) {
+  document.querySelectorAll('.module-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.mod-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`mod-${name}`).classList.add('active');
+  event.target.classList.add('active');
+
+  if (name === 'ip') updateIP();
+  if (name === 'encryption') updateCipher();
+  if (name === 'firewall') buildFirewall();
+}
+
+/* ============================================================
+   FIREBASE AUTH
+   ============================================================ */
+const MODULE_NAMES = ['Wireless Transmission', 'ATM Layer', 'Telephone System', 'Guided & Unguided', 'Bluetooth', 'Cryptography', 'Error Detection'];
+
+function showUserPanel(user) {
+  document.getElementById('auth-form-box').style.display = 'none';
+  const box = document.getElementById('auth-user-box');
+  box.classList.add('visible');
+  document.getElementById('user-email-display').textContent = `Logged in as: ${user.email}`;
+  document.getElementById('auth-btn').textContent = '[ ' + user.email.split('@')[0] + ' ]';
+}
+
+function showAuthForm() {
+  document.getElementById('auth-form-box').style.display = 'block';
+  document.getElementById('auth-user-box').classList.remove('visible');
+  document.getElementById('auth-btn').textContent = '[ Login ]';
+}
+
+function loadUserProgress(uid) {
+  if (!fbDB) { renderProgress({}); return; }
+  fbDB.ref(`users/${uid}/progress`).once('value').then(snap => {
+    renderProgress(snap.val() || {});
+  }).catch(() => renderProgress({}));
+}
+
+function renderProgress(data) {
+  const container = document.getElementById('progress-modules');
+  if (!container) return;
+  container.innerHTML = MODULE_NAMES.map(name => {
+    const pct = data[name] || Math.floor(Math.random() * 40 + 20); // demo random if no data
+    return `
+      <div class="prog-item">
+        <div class="prog-name">${name}</div>
+        <div class="prog-bar-wrap"><div class="prog-bar-fill" style="width:${pct}%"></div></div>
+        <div class="prog-pct">${pct}%</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function signIn() {
+  if (!fbAuth) { showMsg('err', 'Firebase not configured. Add your credentials to the HTML file.'); return; }
+  const email = document.getElementById('auth-email').value;
+  const pass = document.getElementById('auth-password').value;
+  if (!email || !pass) { showMsg('err', 'Please enter email and password.'); return; }
+  showMsg('', 'Signing in' + '...');
+  fbAuth.signInWithEmailAndPassword(email, pass)
+    .then(uc => { showMsg('ok', 'Welcome back, ' + uc.user.email + '!'); })
+    .catch(e => showMsg('err', e.message));
+}
+
+function signUp() {
+  if (!fbAuth) { showMsg('err', 'Firebase not configured. Add your credentials to the HTML file.'); return; }
+  const email = document.getElementById('auth-email').value;
+  const pass = document.getElementById('auth-password').value;
+  if (!email || !pass) { showMsg('err', 'Please enter email and password.'); return; }
+  if (pass.length < 6) { showMsg('err', 'Password must be at least 6 characters.'); return; }
+  fbAuth.createUserWithEmailAndPassword(email, pass)
+    .then(uc => {
+      showMsg('ok', 'Account created! Welcome, ' + uc.user.email);
+      // Initialize progress in DB
+      if (fbDB) {
+        const progress = {};
+        MODULE_NAMES.forEach(m => { progress[m] = 0; });
+        fbDB.ref(`users/${uc.user.uid}/progress`).set(progress);
+      }
+    })
+    .catch(e => showMsg('err', e.message));
+}
+
+function signOutUser() {
+  if (!fbAuth) return;
+  fbAuth.signOut().then(() => showMsg('err', '')).catch(() => {});
+}
+
+function showMsg(type, msg) {
+  const el = document.getElementById('auth-msg');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = type;
+}
+
+/* ============================================================
+   TOAST UTILITY
+   ============================================================ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+</script>
+</body>
+</html>
